@@ -3,16 +3,19 @@ import 'package:flutter_provider_base/index.dart';
 class AuthViewModel extends BaseModel {
   final GetUserPreferencesUsecase _getUserPreferencesUsecase;
   final CreateUserPreferencesUsecase _createUserPreferencesUsecase;
-  // final UpdateUserPreferencesUsecase _updateUserPreferencesUsecase;
+  // ignore: unused_field
+  final UpdateUserPreferencesUsecase _updateUserPreferencesUsecase;
 
   AuthViewModel({
     required GetUserPreferencesUsecase getUserPreferencesUsecase,
     required CreateUserPreferencesUsecase createUserPreferencesUsecase,
     required UpdateUserPreferencesUsecase updateUserPreferencesUsecase,
-  }) : _getUserPreferencesUsecase = getUserPreferencesUsecase,
-       _createUserPreferencesUsecase = createUserPreferencesUsecase
-  // _updateUserPreferencesUsecase = updateUserPreferencesUsecase
-  ;
+  })  : _getUserPreferencesUsecase = getUserPreferencesUsecase,
+        _createUserPreferencesUsecase = createUserPreferencesUsecase,
+        _updateUserPreferencesUsecase = updateUserPreferencesUsecase;
+
+  bool _isLoggedIn = false;
+  bool get isLoggedIn => _isLoggedIn;
 
   UserPreferencesEntity _userPreferences = const UserPreferencesEntity(
     username: "1",
@@ -27,6 +30,21 @@ class AuthViewModel extends BaseModel {
 
   void setUserPreferences(UserPreferencesEntity userPrefs) {
     _userPreferences = userPrefs;
+    notifyListeners();
+  }
+
+  void toggleLoginStatus() {
+    _isLoggedIn = !_isLoggedIn;
+    notifyListeners();
+  }
+
+  void login() {
+    _isLoggedIn = true;
+    notifyListeners();
+  }
+
+  void logout() {
+    _isLoggedIn = false;
     notifyListeners();
   }
 
@@ -59,17 +77,27 @@ class AuthViewModel extends BaseModel {
 
   Future<void> updatePreferences(UserPreferencesEntity newPrefs) async {
     setViewState(ViewState.Loading);
-    const newTheme = UserPreferencesEntity(
-      username: "1",
-      name: "Khursheed",
-      surename: "Gaddi",
-      themeType: ThemeType.light,
-      languageType: LanguageType.english,
-      currency: "inr",
-      themeColor: "red",
-    );
-    setUserPreferences(newTheme);
+    setUserPreferences(newPrefs);
     setViewState(ViewState.Done);
+  }
+
+  Future<void> toggleTheme() async {
+    final themeType = _userPreferences.themeType == ThemeType.light
+        ? ThemeType.dark
+        : ThemeType.light;
+
+    final newPrefs = UserPreferencesEntity(
+      username: _userPreferences.username,
+      name: _userPreferences.name,
+      surename: _userPreferences.surename,
+      themeType: themeType,
+      languageType: _userPreferences.languageType,
+      currency: _userPreferences.currency,
+      themeColor: _userPreferences.themeColor,
+    );
+
+    "Current: ${_userPreferences.themeType} | $themeType".log();
+    await updatePreferences(newPrefs);
   }
 
   ThemeData newAppTheme(Brightness brightness) {

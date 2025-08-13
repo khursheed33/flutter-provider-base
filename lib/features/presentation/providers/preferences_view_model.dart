@@ -18,6 +18,9 @@ class AppPreferencesViewModel extends BaseModel {
         _updateUserPreferencesUsecase = updateUserPreferencesUsecase,
         _getUserPreferencesStreamUsecase = getUserPreferencesStreamUsecase;
 
+  bool _isLoggedIn = false;
+  bool get isLoggedIn => _isLoggedIn;
+
   UserPreferencesEntity _userPreferences = const UserPreferencesEntity(
     username: "1",
     name: "Khursheed",
@@ -32,6 +35,46 @@ class AppPreferencesViewModel extends BaseModel {
   void setUserPreferences(UserPreferencesEntity userPrefs) {
     _userPreferences = userPrefs;
     notifyListeners();
+  }
+
+  void login() {
+    _isLoggedIn = true;
+    notifyListeners();
+  }
+
+  void logout() {
+    _isLoggedIn = false;
+    notifyListeners();
+  }
+
+  Future<void> toggleTheme() async {
+    final themeType = _userPreferences.themeType == ThemeType.light
+        ? ThemeType.dark
+        : ThemeType.light;
+    
+    final newPrefs = UserPreferencesEntity(
+      username: _userPreferences.username,
+      name: _userPreferences.name,
+      surename: _userPreferences.surename,
+      themeType: themeType,
+      languageType: _userPreferences.languageType,
+      currency: _userPreferences.currency,
+      themeColor: _userPreferences.themeColor,
+    );
+
+    "Current: ${_userPreferences.themeType} | $themeType".log();
+    
+    // Actually call the usecase to persist the changes
+    final result = await _updateUserPreferencesUsecase.call(newPrefs);
+    result.fold(
+      (failure) {
+        "Failed to update preferences: $failure".log();
+      },
+      (updatedPrefs) {
+        "Successfully updated preferences".log();
+        setUserPreferences(updatedPrefs);
+      },
+    );
   }
 
   Stream<ThemeData> getPreferencesStream() async* {
@@ -59,12 +102,6 @@ class AppPreferencesViewModel extends BaseModel {
     if (userPrefs != null) {
       setUserPreferences(userPrefs);
     }
-  }
-
-  Future<void> updatePreferences(UserPreferencesEntity newPrefs) async {
-    setViewState(ViewState.Loading);
-    setUserPreferences(newPrefs);
-    setViewState(ViewState.Done);
   }
 
   @override
